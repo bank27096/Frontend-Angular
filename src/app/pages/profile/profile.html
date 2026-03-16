@@ -1,0 +1,325 @@
+<div class="container">
+  <h2>My Profile</h2>
+
+  @if(loading) { <p>Loading...</p> }
+
+  @if(profile) {
+  <div class="main-content">
+    <div class="seconde-content">
+      <div class="avatar-content">{{ profile.username[0].toUpperCase() }}</div>
+      <div>
+        <div class="name-profile">{{profile.username}}</div>
+        <span [ngClass]="getStatusBadgeStyle(profile.status)">{{ profile.status }}</span>
+      </div>
+    </div>
+
+    <table class="table-content">
+      <tr>
+        <td class="table-label">Department</td>
+        <td><strong>{{ profile.department || '-' }}</strong>
+          @if(profile.department) {
+          <span class="status-badge" [ngClass]="getStatusBadgeStyle(profile.status)">
+            {{ profile.status }}
+          </span>
+          }
+        </td>
+      </tr>
+      <tr>
+        <td class="table-label">Roles</td>
+        <td><strong>{{ profile.roles.join(', ') || '-' }}</strong></td>
+      </tr>
+      <tr>
+        <td class="table-label">Member since</td>
+        <td>{{ profile.createdAt | date:'dd MMM yyyy' }}</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- ── Tabs ── -->
+  <div class="tabs-content">
+    <button class="btn-tabs" [class.active]="activeTab === 'info'" (click)="setTab('info')">✏ Edit Info</button>
+    <button class="btn-tabs" [class.active]="activeTab === 'password'" (click)="setTab('password')">🔑 Change
+      Password</button>
+    <button class="btn-tabs" [class.active]="activeTab === 'security'" (click)="setTab('security')">🛡 Security
+      (2FA)</button>
+    <button class="btn-tabs" [class.active]="activeTab === 'sessions'" (click)="setTab('sessions')">🖥 Sessions</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+         Tab: Edit Info
+         ══════════════════════════════════════════ -->
+  @if (activeTab === 'info') {
+  @if (profileError) { <p class="p-error">⚠ {{ profileError }}</p> }
+  @if (profileSuccess) { <p class="p-success">✔ {{ profileSuccess }}</p> }
+
+  <div class="form-group">
+    <label>Username</label>
+    <input [value]="profile.username" disabled />
+    <small>Username cannot be changed</small>
+  </div>
+  <div class="form-group">
+    <label>Email <span class="span-seconds">*</span></label>
+    <input [(ngModel)]="editEmail" type="email" placeholder="your@gmail.com" />
+  </div>
+  <button class="btn-primary" (click)="saveProfile()" [disabled]="savingProfile">
+    {{ savingProfile ? 'Saving...' : 'Save Changes' }}
+  </button>
+  }
+
+  <!-- ══════════════════════════════════════════
+         Tab: Change Password
+         ══════════════════════════════════════════ -->
+  @if (activeTab === 'password') {
+  @if (passwordError) { <p class="p-error">⚠ {{ passwordError }}</p> }
+  @if (passwordSuccess) { <p class="p-success">✔ {{ passwordSuccess }}</p> }
+
+  <div class="form-group">
+    <label>Current Password <span class="required-mark">*</span></label>
+    <input [(ngModel)]="currentPassword" [type]="showPasswords ? 'text' : 'password'"
+      placeholder="Enter current password" />
+  </div>
+  <div class="form-group">
+    <label>New Password <span class="required-mark">*</span></label>
+    <input [(ngModel)]="newPassword" [type]="showPasswords ? 'text' : 'password'" placeholder="At least 8 characters" />
+  </div>
+  <div class="form-group">
+    <label>Confirm New Password <span class="required-mark">*</span></label>
+    <input [(ngModel)]="confirmPassword" [type]="showPasswords ? 'text' : 'password'"
+      placeholder="Repeat new password" />
+  </div>
+  <div class="show-password">
+    <label>
+      <input type="checkbox" [(ngModel)]="showPasswords" /> Show passwords
+    </label>
+  </div>
+  <button class="btn-primary" (click)="changePassword()" [disabled]="savingPassword">
+    {{ savingPassword ? 'Changing...' : 'Change Password' }}
+  </button>
+  }
+
+  <!-- ══════════════════════════════════════════
+         Tab: Security (2FA)
+         ══════════════════════════════════════════ -->
+  @if (activeTab === 'security') {
+
+  @if (twoFaLoading && setupStep === 'idle') {
+  <p style="color: var(--slate-400); text-align: center; margin-top: 24px;">Loading...</p>
+  }
+
+  @if (!twoFaLoading || setupStep !== 'idle') {
+
+  <div class="twofa-status-card" [class.twofa-status-card--on]="twoFaEnabled">
+    <div class="twofa-status-icon">
+      @if (twoFaEnabled) { 🛡 } @else { 🔓 }
+    </div>
+    <div>
+      <div class="twofa-status-label">Two-Factor Authentication</div>
+      <div class="twofa-status-value">
+        @if (twoFaEnabled) {
+        <span class="badge-on">● Enabled</span>
+        } @else {
+        <span class="badge-off">○ Disabled</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (!twoFaEnabled && setupStep === 'idle') {
+  @if (setupError) { <p class="p-error">⚠ {{ setupError }}</p> }
+  <p class="twofa-desc">
+    Protect your account with an authenticator app.<br>
+    You'll need <strong>Google Authenticator</strong> or <strong>Authy</strong> on your phone.
+  </p>
+  <button class="btn-primary" (click)="startSetup()">
+    Enable Two-Factor Authentication
+  </button>
+  }
+
+  @if (setupStep === 'qr') {
+  <div class="twofa-setup-box">
+    <p class="twofa-step-label">Step 1 — Scan QR Code</p>
+    <p style="color: var(--slate-500); font-size: 13px; margin-bottom: 16px;">
+      Open your authenticator app and scan this QR code.
+    </p>
+    @if (twoFaLoading) {
+    <p style="text-align: center; color: var(--slate-400);">Generating QR Code...</p>
+    } @else {
+    <div class="qr-wrapper">
+      <img [src]="qrCodeImage" alt="QR Code" class="qr-image" />
+    </div>
+    <details class="manual-entry">
+      <summary>Can't scan? Enter key manually</summary>
+      <code class="secret-key">{{ qrSecret }}</code>
+    </details>
+    <p class="twofa-step-label" style="margin-top: 24px;">
+      Step 2 — Enter the 6-digit code from the app
+    </p>
+    @if (setupError) { <p class="p-error">⚠ {{ setupError }}</p> }
+    <div class="form-group">
+      <input [(ngModel)]="setupCode" type="text" inputmode="numeric" maxlength="6" placeholder="000000"
+        class="totp-verify-input" />
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn-primary" (click)="confirmSetup()" [disabled]="twoFaLoading">
+        {{ twoFaLoading ? 'Verifying...' : 'Activate 2FA' }}
+      </button>
+      <button class="btn-secondary" (click)="cancelSetup()">Cancel</button>
+    </div>
+    }
+  </div>
+  }
+
+  @if (setupStep === 'done') {
+  <div class="twofa-setup-box twofa-setup-box--success">
+    <div style="font-size: 32px; text-align: center; margin-bottom: 8px;">✅</div>
+    <h3 style="text-align: center; color: #15803d;">2FA Enabled Successfully!</h3>
+    <p style="text-align: center; color: var(--slate-500); font-size: 13px; margin-bottom: 20px;">
+      Save these backup codes in a safe place.<br>
+      <strong>You won't see them again.</strong>
+    </p>
+    <div class="backup-codes-grid">
+      @for (code of backupCodes; track code) {
+      <code class="backup-code">{{ code }}</code>
+      }
+    </div>
+    <p style="font-size: 12px; color: #b45309; background: #fef3c7;
+                      padding: 10px 12px; border-radius: 6px; margin-top: 16px;">
+      ⚠ These codes can only be used once each. Store them securely.
+    </p>
+    <button class="btn-primary" style="width: 100%; margin-top: 16px;" (click)="finishSetup()">
+      I've saved my backup codes
+    </button>
+  </div>
+  }
+
+  @if (twoFaEnabled && setupStep === 'idle') {
+  @if (disableSuccess) { <p class="p-success">✔ {{ disableSuccess }}</p> }
+  @if (!showDisableForm) {
+  <p class="twofa-desc" style="color: var(--slate-500);">
+    Your account is protected. To disable 2FA, you must verify with your authenticator app.
+  </p>
+  <button class="btn-danger" (click)="openDisable()">
+    Disable Two-Factor Authentication
+  </button>
+  } @else {
+  <div class="twofa-setup-box">
+    <p class="twofa-step-label" style="color: #dc2626;">⚠ Disable 2FA</p>
+    <p style="color: var(--slate-500); font-size: 13px; margin-bottom: 16px;">
+      Enter your 6-digit authenticator code or a backup code to confirm.
+    </p>
+    @if (disableError) { <p class="p-error">⚠ {{ disableError }}</p> }
+    <div class="form-group">
+      <input [(ngModel)]="disableCode" type="text" inputmode="numeric"
+        placeholder="000000 or backup code (e.g. A3F2-B1C9)" class="totp-verify-input" />
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn-danger" (click)="confirmDisable()" [disabled]="twoFaLoading">
+        {{ twoFaLoading ? 'Disabling...' : 'Confirm Disable' }}
+      </button>
+      <button class="btn-secondary" (click)="showDisableForm = false">Cancel</button>
+    </div>
+  </div>
+  }
+  }
+
+  }
+  }
+
+  <!-- ══════════════════════════════════════════
+         Tab: Sessions
+         ══════════════════════════════════════════ -->
+  @if (activeTab === 'sessions') {
+
+  <!-- Header row -->
+  <div class="sessions-header">
+    <div>
+      <p class="sessions-title">Active Sessions</p>
+      <p class="sessions-subtitle">Devices currently logged in to your account</p>
+    </div>
+    @if (sessions.length > 1) {
+    <button class="btn-danger-sm" (click)="revokeOtherSessions()" [disabled]="revokingAll">
+      {{ revokingAll ? 'Revoking...' : '🚪 Sign out all others' }}
+    </button>
+    }
+  </div>
+
+  <!-- Feedback -->
+  @if (sessionsError) { <p class="p-error">⚠ {{ sessionsError }}</p> }
+  @if (sessionsSuccess) { <p class="p-success">✔ {{ sessionsSuccess }}</p> }
+
+  <!-- Loading -->
+  @if (sessionsLoading) {
+  <div class="sessions-loading">
+    <div class="sessions-spinner"></div>
+    <span>Loading sessions...</span>
+  </div>
+  }
+
+  <!-- Session Cards -->
+  @if (!sessionsLoading) {
+  @if (sessions.length === 0) {
+  <div class="sessions-empty">
+    <div class="sessions-empty-icon">🔒</div>
+    <p>No active sessions found</p>
+  </div>
+  }
+
+  @for (session of sessions; track session.id) {
+  <div class="session-card" [class.session-card--current]="session.isCurrent">
+
+    <!-- Left: Icon + Device Info -->
+    <div class="session-device">
+      <div class="session-icon">{{ parseDevice(session.deviceInfo).icon }}</div>
+      <div class="session-info">
+        <div class="session-name">
+          {{ parseDevice(session.deviceInfo).name }}
+          @if (session.isCurrent) {
+          <span class="session-current-badge">This device</span>
+          }
+        </div>
+        <div class="session-meta">
+          <!-- ✅ Location จาก ipgeolocation.io -->
+          @if (getLocationLabel(session.locationInfo); as locationLabel) {
+          <span class="session-meta-item session-meta-location">
+            {{ locationLabel }}
+          </span>
+          } @else if (session.ipAddress) {
+          <!-- fallback: แสดง IP ถ้ายังไม่มี location -->
+          <span class="session-meta-item">📍 {{ session.ipAddress }}</span>
+          }
+
+          <!-- Signed in time -->
+          <span class="session-meta-item">
+            🕐 Signed in {{ session.createdAt | date:'d MMM yyyy, HH:mm' }}
+          </span>
+
+          <!-- Last active -->
+          @if (session.lastUsedAt) {
+          <span class="session-meta-item">
+            ↺ Last active {{ session.lastUsedAt | date:'d MMM yyyy, HH:mm' }}
+          </span>
+          }
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Revoke button -->
+    <div class="session-action">
+      @if (!session.isCurrent) {
+      <button class="btn-revoke" (click)="revokeSession(session.id)" [disabled]="revokingId === session.id">
+        {{ revokingId === session.id ? '...' : 'Revoke' }}
+      </button>
+      } @else {
+      <span class="session-active-dot">● Active</span>
+      }
+    </div>
+
+  </div>
+  }
+  }
+
+  }
+
+  }
+</div>

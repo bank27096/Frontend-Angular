@@ -1,0 +1,108 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">🏷 Role Management</h2>
+      <p class="page-sub">จัดการ Roles สำหรับผู้ใช้งานในระบบ</p>
+    </div>
+    @if (!showCreateForm) {
+    <button class="btn-primary" (click)="openCreate()">+ Add New Role</button>
+    }
+  </div>
+
+  @if (error) {
+  <div class="alert alert--error">⚠ {{ error }}</div>
+  }
+  @if (success) {
+  <div class="alert alert--success">✓ {{ success }}</div>
+  }
+  @if (loading) {
+  <div class="loading-bar">Loading...</div>
+  }
+
+  <!-- ── Create Form ── -->
+  @if (showCreateForm) {
+  <div class="create-card">
+    <h3 class="create-card__title">New Role</h3>
+    <div class="create-card__fields">
+      <div class="form-field">
+        <label>Code</label>
+        <input class="input input--upper" [(ngModel)]="newCode" placeholder="e.g. SUPERVISOR" />
+        <small class="hint">Auto uppercase</small>
+      </div>
+      <div class="form-field">
+        <label>Display Name</label>
+        <input class="input" [(ngModel)]="newName" placeholder="e.g. Supervisor" />
+      </div>
+    </div>
+    <div class="create-card__actions">
+      <button class="btn-primary" (click)="submitCreate()" [disabled]="loading">Save</button>
+      <button class="btn-secondary" (click)="cancelCreate()">Cancel</button>
+    </div>
+  </div>
+  }
+
+  <!-- ── Table ── -->
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Display Name</th>
+          <th class="th--center">Type</th>
+          <th class="th--actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of roles; track r.id) {
+        <tr>
+          <td><span class="code-badge">{{ r.code }}</span></td>
+          <td>
+            @if (editRole?.id === r.id) {
+            <input class="input input--inline" [(ngModel)]="editName" />
+            } @else {
+            <span class="td--name">{{ r.name }}</span>
+            }
+          </td>
+          <td class="th--center">
+            @if (isSystem(r.code)) {
+            <span class="type-badge type-badge--system">🔒 System</span>
+            } @else {
+            <span class="type-badge type-badge--custom">Custom</span>
+            }
+          </td>
+          <td class="td--actions">
+            @if (editRole?.id === r.id) {
+            <button class="btn-action btn-action--save" (click)="submitEdit()" [disabled]="loading">✓ Save</button>
+            <button class="btn-action btn-action--cancel" (click)="cancelEdit()">✕ Cancel</button>
+            } @else {
+            <button class="btn-action btn-action--edit" (click)="openEdit(r)" [disabled]="isSystem(r.code)"
+              [title]="isSystem(r.code) ? 'Cannot edit system role' : 'Edit name'">✏ Edit</button>
+            <button class="btn-action btn-action--delete" (click)="confirmDelete(r)" [disabled]="isSystem(r.code)"
+              [title]="isSystem(r.code) ? 'Cannot delete system role' : 'Delete'">🗑 Delete</button>
+            }
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── Delete Confirm Modal ── -->
+  @if (deleteTarget) {
+  <div class="modal-overlay" (click)="cancelDelete()"></div>
+  <div class="modal">
+    <div class="modal__icon">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+      </svg>
+    </div>
+    <h3 class="modal__title">Confirm Delete</h3>
+    <p class="modal__text">Delete role <strong>{{ deleteTarget.code }}</strong> ({{ deleteTarget.name }})?</p>
+    <p class="modal__warn">Cannot delete if role is assigned to any user.</p>
+    <div class="modal__actions">
+      <button class="btn-danger" (click)="submitDelete()" [disabled]="loading">Yes, Delete</button>
+      <button class="btn-secondary" (click)="cancelDelete()">Cancel</button>
+    </div>
+  </div>
+  }
+</div>

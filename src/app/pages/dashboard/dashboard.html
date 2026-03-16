@@ -1,0 +1,179 @@
+<div class="page">
+
+  @if (error) { <p class="error">{{ error }}</p> }
+  @if (loadingProfile) { <p class="loading">Loading...</p> }
+
+  @if (profile) {
+
+    <!-- ══ WELCOME BANNER ══ -->
+    <div class="welcome">
+      <div class="avatar">
+        {{ profile.username[0].toUpperCase() }}
+      </div>
+
+      <div class="welcome__text">
+        <div class="welcome__title">Welcome, {{ profile.username }}!</div>
+        <div class="welcome__meta">
+          <span class="status" [style]="getStatusStyle(profile.status)">{{ profile.status }}</span>
+          <span class="dot">·</span>
+          {{ profile.department ? profile.department : 'No Department' }}
+          <span class="dot">·</span>
+          {{ profile.roles.join(', ') }}
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ EMPLOYEE VIEW: My Info Card ══ -->
+    @if (!isAdmin) {
+      <div class="grid grid--2 mb-24">
+
+        <div class="card">
+          <div class="card__label">My Department</div>
+          <div class="card__value card__value--xl">
+            {{ profile.department || '—' }}
+          </div>
+          @if (profile.departmentName) {
+            <div class="card__sub">{{ profile.departmentName }}</div>
+          }
+        </div>
+
+        <div class="card">
+          <div class="card__label">My Roles</div>
+          <div class="role-badges">
+            @for (r of profile.roles; track r) {
+              <span class="badge badge--role">{{ r }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card__label">Account Status</div>
+          <span class="status" [style]="getStatusStyle(profile.status)">{{ profile.status }}</span>
+        </div>
+
+        <div class="card">
+          <div class="card__label">Member Since</div>
+          <div class="card__value card__value--md">
+            {{ profile.createdAt | date:'dd MMM yyyy' }}
+          </div>
+        </div>
+
+      </div>
+
+      <div class="hint">
+        <span>💡 ต้องการแก้ไขข้อมูลส่วนตัวหรือเปลี่ยน Password?</span>
+        <a routerLink="/profile" class="hint__link">ไปที่หน้า Profile →</a>
+      </div>
+    }
+
+    <!-- ══ ADMIN VIEW: Stats Dashboard ══ -->
+    @if (isAdmin) {
+      @if (loadingStats) { <p class="loading">Loading stats...</p> }
+
+      @if (stats) {
+
+        <!-- Summary Cards -->
+        <div class="grid grid--3 mb-24">
+
+          <div class="card card--accent card--accent-blue">
+            <div class="card__label">Total Users</div>
+            <div class="metric metric--xl">{{ stats.totalUsers }}</div>
+          </div>
+
+          <div class="card card--accent card--accent-orange">
+            <div class="card__label">Pending Approval</div>
+            <div class="metric metric--xl metric--orange">{{ stats.pendingApproval }}</div>
+            @if (stats.pendingApproval > 0) {
+              <a routerLink="/admin/users" class="link link--orange">Review now →</a>
+            }
+          </div>
+
+          <div class="card card--accent card--accent-green">
+            <div class="card__label">New This Week</div>
+            <div class="metric metric--xl metric--green">{{ stats.newUsersThisWeek }}</div>
+          </div>
+
+        </div>
+
+        <!-- Status Breakdown -->
+        <div class="grid grid--2 mb-24">
+
+          <div class="card">
+            <div class="section-title">👥 Users by Status</div>
+
+            <div class="rows">
+              <div class="row">
+                <span class="status" [style]="getStatusStyle('Employee')">Employee</span>
+                <strong class="metric metric--lg">{{ stats.totalEmployee }}</strong>
+              </div>
+
+              <div class="row">
+                <span class="status" [style]="getStatusStyle('Guest')">Guest</span>
+                <strong class="metric metric--lg">{{ stats.totalGuest }}</strong>
+              </div>
+
+              <div class="row">
+                <span class="status" [style]="getStatusStyle('Disabled')">Disabled</span>
+                <strong class="metric metric--lg">{{ stats.totalDisabled }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-title">🏷 Users by Role</div>
+
+            @if (stats.byRole.length === 0) {
+              <p class="muted">No data</p>
+            }
+
+            @for (r of stats.ByRole; track r.role) {
+              <div class="row row--mb8">
+                <span class="badge badge--role2">{{ r.role }}</span>
+                <strong class="metric">{{ r.count }}</strong>
+              </div>
+            }
+          </div>
+
+        </div>
+
+        <!-- Department Bar Chart -->
+        @if (stats.byDepartment.length > 0) {
+          <div class="card mb-24">
+            <div class="section-title">🏢 Users by Department</div>
+
+            @for (d of stats.byDepartment; track d.department) {
+              <div class="dept">
+                <div class="dept__head">
+                  <span class="dept__name">{{ d.department }}</span>
+                  <span class="dept__count">{{ d.count }}</span>
+                </div>
+
+                <div class="bar">
+                  <div class="bar__fill" [style.width]="getBarWidth(d.count)"></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Quick Links -->
+        <div class="quicklinks">
+          <a routerLink="/admin/users" class="btn btn--primary">
+            👤 Manage Users
+          </a>
+
+          <a routerLink="/admin/departments" class="btn btn--outline">
+            🏢 Departments
+          </a>
+
+          <a routerLink="/admin/roles" class="btn btn--outline">
+            🏷 Roles
+          </a>
+        </div>
+
+      }
+    }
+
+  }
+
+</div>

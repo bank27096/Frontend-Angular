@@ -1,0 +1,49 @@
+<div class="pending-page">
+  <div class="pending-card">
+
+    <div class="pending-icon">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.5">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="12 6 12 12 16 14"/>
+      </svg>
+    </div>
+
+    <h2 class="pending-title">รอการอนุมัติจาก IT Admin</h2>
+
+    @if (username) {
+    <p class="pending-sub">สวัสดี <strong>{{ username }}</strong></p>
+    }
+
+    <p class="pending-desc">
+      บัญชีของคุณมีสถานะ
+      <span class="pending-badge">{{ status || 'Guest' }}</span>
+      <br>
+      กรุณารอ IT Admin อนุมัติ และกำหนด Department / Role ให้กับคุณก่อนเข้าใช้งานระบบ
+    </p>
+
+    <div class="pending-steps">
+      <div class="step step--done">
+        <div class="step__icon step__icon--done">✓</div>
+        <div class="step__text">สมัครสมาชิกเรียบร้อยแล้ว</div>
+      </div>
+      <div class="step step--active">
+        <div class="step__icon step__icon--active">
+          <span class="step__pulse"></span>
+        </div>
+        <div class="step__text">รอ IT Admin อนุมัติบัญชี</div>
+      </div>
+      <div class="step step--pending">
+        <div class="step__icon step__icon--pending">3</div>
+        <div class="step__text">เข้าใช้ Dashboard หลังจากได้รับการอนุมัติ</div>
+      </div>
+    </div>
+
+    <div class="pending-note">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--slate-400)" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+      </svg>
+      หากรอนานผิดปกติ กรุณาติดต่อ IT Admin ของบริษัทท่าน
+    </div>
+
+  </div>
+</div>

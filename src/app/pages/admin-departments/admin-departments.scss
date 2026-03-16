@@ -1,0 +1,199 @@
+/* ══════════════════════════════════════════════
+   ADMIN DEPARTMENTS
+   ══════════════════════════════════════════════ */
+
+.page {
+  padding: 28px;
+  max-width: 800px;
+  animation: fadeInUp 0.4s var(--ease) both;
+}
+
+.page-header {
+  margin-bottom: 24px;
+}
+
+.page-title {
+  font-size: 22px;
+  font-weight: 800;
+  font-family: var(--font-display);
+  color: var(--slate-900);
+  margin-bottom: 4px;
+}
+
+.page-sub {
+  font-size: 13px;
+  color: var(--slate-500);
+}
+
+.alert--error {
+  background: var(--danger-bg);
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+/* ── Create Bar ── */
+.create-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 20px;
+  background: white;
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  box-shadow: var(--shadow-xs);
+}
+
+.create-field {
+  flex: 0 0 140px;
+}
+
+.create-field--wide {
+  flex: 1;
+}
+
+.input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  background: var(--slate-50);
+  font-size: 14px;
+  font-family: var(--font-body);
+  color: var(--slate-800);
+  outline: none;
+  transition: all 0.2s var(--ease);
+  box-sizing: border-box;
+
+  &:focus {
+    border-color: var(--primary-500);
+    background: white;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+  }
+}
+
+.input--inline {
+  padding: 6px 10px;
+}
+
+.btn-primary {
+  padding: 10px 20px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--primary-600);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--font-display);
+  cursor: pointer;
+  transition: all 0.2s var(--ease);
+  white-space: nowrap;
+
+  &:hover:not(:disabled) { background: var(--primary-700); }
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
+}
+
+/* ── Table ── */
+.table-wrap {
+  background: white;
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table thead {
+  background: var(--slate-50);
+}
+
+.table th {
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--slate-500);
+  border-bottom: 1px solid var(--slate-200);
+}
+
+.th--actions { text-align: right; }
+
+.table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--slate-100);
+  vertical-align: middle;
+}
+
+.table tbody tr:hover { background: var(--slate-50); }
+.table tbody tr:last-child td { border-bottom: none; }
+
+.td--name { font-weight: 500; color: var(--slate-700); }
+.td--actions { text-align: right; }
+
+.empty {
+  text-align: center;
+  padding: 32px;
+  color: var(--slate-400);
+  font-size: 14px;
+}
+
+.code-badge {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--slate-100);
+  color: var(--slate-700);
+  font-size: 13px;
+  font-weight: 700;
+  font-family: var(--font-display);
+  letter-spacing: 0.5px;
+}
+
+/* ── Action Buttons ── */
+.btn-action {
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-display);
+  cursor: pointer;
+  border: 1.5px solid;
+  transition: all 0.2s var(--ease);
+  margin-left: 6px;
+  background: white;
+}
+
+.btn-action--edit {
+  color: var(--primary-600);
+  border-color: var(--primary-200);
+  &:hover { background: var(--primary-50); }
+}
+
+.btn-action--delete {
+  color: var(--danger);
+  border-color: #fecaca;
+  &:hover { background: var(--danger-bg); }
+}
+
+.btn-action--save {
+  color: var(--success);
+  border-color: #a7f3d0;
+  &:hover { background: #ecfdf5; }
+}
+
+.btn-action--cancel {
+  color: var(--slate-500);
+  border-color: var(--slate-200);
+  &:hover { background: var(--slate-50); }
+}

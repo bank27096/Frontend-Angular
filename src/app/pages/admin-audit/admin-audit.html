@@ -1,0 +1,223 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h2 class="title">📝 Audit Log</h2>
+      <p class="subtitle">ประวัติการทำรายการทั้งหมดในระบบ</p>
+    </div>
+    @if (total > 0) {
+    <div class="total-badge">{{ total }} events</div>
+    }
+  </div>
+
+  <!-- ── Filters ── -->
+  <div class="filters">
+    <div class="field">
+      <label class="label">ผู้ทำรายการ</label>
+      <input class="input" [(ngModel)]="filterActor" placeholder="ค้นหาชื่อ..." (keyup.enter)="search()" />
+    </div>
+
+    <div class="field">
+      <label class="label">Action</label>
+      <select class="select" [(ngModel)]="filterAction">
+        <option value="">— ทั้งหมด —</option>
+        @for (a of actionOptions; track a) {
+        <option [value]="a">{{ a }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="field field--date">
+      <label class="label">จากวันที่</label>
+      <input class="input input--date" type="date" [(ngModel)]="filterDateFrom" />
+    </div>
+
+    <div class="field field--date">
+      <label class="label">ถึงวันที่</label>
+      <input class="input input--date" type="date" [(ngModel)]="filterDateTo" />
+    </div>
+
+    <div class="field-actions">
+      <button class="btn btn--primary" (click)="search()">🔍 ค้นหา</button>
+      <button class="btn btn--ghost" (click)="resetFilters()">✖ Reset</button>
+    </div>
+  </div>
+
+  @if (error) { <p class="msg msg--error">{{ error }}</p> }
+  @if (loading) { <p class="msg msg--loading">กำลังโหลด...</p> }
+
+  @if (!loading) {
+  <div class="summary">
+    พบ <strong>{{ total }}</strong> รายการ
+    <span class="sep">|</span>
+    หน้า {{ page }} / {{ totalPages }}
+  </div>
+  }
+
+  <!-- ══════════════ TABLE ══════════════ -->
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th class="th th--time">เวลา</th>
+          <th class="th th--actor">ผู้ทำ</th>
+          <th class="th">Action</th>
+          <th class="th th--target">Target</th>
+          <th class="th th--location">Location</th> <!-- ✅ ใหม่ -->
+          <th class="th th--center">Detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (logs.length === 0 && !loading) {
+        <tr>
+          <td colspan="6" class="empty">ไม่พบข้อมูล</td>
+        </tr>
+        }
+
+        @for (log of logs; track log.id) {
+        <tr class="tr" [class.tr--expanded]="expandedId === log.id">
+
+          <!-- Time -->
+          <td class="td td--muted">{{ log.createdAt | date:'dd/MM/yy HH:mm:ss' }}</td>
+
+          <!-- Actor -->
+          <td class="td td--actor">{{ log.actorName }}</td>
+
+          <!-- Action pill -->
+          <td class="td">
+            <span [class]="actionPill(log.action)">{{ log.action }}</span>
+          </td>
+
+          <!-- Target -->
+          <td class="td">
+            @if (log.targetName) { <strong>{{ log.targetName }}</strong> }
+            @if (log.targetId && log.targetId !== log.targetName) {
+            <span class="target-id"> ({{ log.targetId }})</span>
+            }
+          </td>
+
+          <!-- ✅ Location -->
+          <td class="td td--location">
+            @if (locationLabel(log) && locationLabel(log) !== '—') {
+            <div class="loc-cell">
+              <div class="loc-info">
+                <span class="loc-text">{{ locationLabel(log) }}</span>
+                @if (locationIp(log)) {
+                <span class="loc-ip">{{ locationIp(log) }}</span>
+                }
+              </div>
+              @if (hasMap(log)) {
+              <button class="btn-map" (click)="openMap(log)" title="ดูบนแผนที่">
+                🗺
+              </button>
+              }
+            </div>
+            } @else {
+            <span class="td--none">—</span>
+            }
+          </td>
+
+          <!-- Detail expand -->
+          <td class="td td--center">
+            @if (log.oldValue || log.newValue) {
+            <button class="btn btn--outline btn--tiny" (click)="toggleExpand(log.id)">
+              {{ expandedId === log.id ? '▲ ซ่อน' : '▼ ดู' }}
+            </button>
+            }
+          </td>
+        </tr>
+
+        <!-- Expanded row -->
+        @if (expandedId === log.id) {
+        <tr class="expand-row">
+          <td colspan="6" class="expand-cell">
+            <div class="expand-grid">
+              @if (log.oldValue) {
+              <div class="expand-panel">
+                <div class="expand-panel__label expand-panel__label--before">🔴 Before</div>
+                <pre class="code code--before">{{ formatJson(log.oldValue) }}</pre>
+              </div>
+              }
+              @if (log.newValue) {
+              <div class="expand-panel">
+                <div class="expand-panel__label expand-panel__label--after">🟢 After</div>
+                <pre class="code code--after">{{ formatJson(log.newValue) }}</pre>
+              </div>
+              }
+            </div>
+          </td>
+        </tr>
+        }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  @if (totalPages > 1) {
+  <div class="pager">
+    <button class="btn btn--pager" (click)="prevPage()" [disabled]="page <= 1">← ก่อนหน้า</button>
+    <span class="pager__text">หน้า {{ page }} / {{ totalPages }}</span>
+    <button class="btn btn--pager" (click)="nextPage()" [disabled]="page >= totalPages">ถัดไป →</button>
+  </div>
+  }
+</div>
+
+
+<!-- ══════════════════════════════════════
+     MAP POPUP MODAL
+     ══════════════════════════════════════ -->
+@if (mapLog) {
+<div class="map-overlay" (click)="closeMap()"></div>
+<div class="map-modal">
+
+  <div class="map-modal__header">
+    <div class="map-modal__title-group">
+      <span class="map-modal__icon">🗺</span>
+      <div>
+        <div class="map-modal__title">{{ mapTitle() }}</div>
+        @if (mapGeo) {
+        <div class="map-modal__coords">
+          {{ mapGeo.Latitude | number:'1.4-4' }}, {{ mapGeo.Longitude | number:'1.4-4' }}
+        </div>
+        }
+      </div>
+    </div>
+    <button class="map-modal__close" (click)="closeMap()">✕</button>
+  </div>
+
+  <!-- Info strip -->
+  <div class="map-modal__info">
+    <div class="map-info-item">
+      <span class="map-info-label">ผู้ทำ</span>
+      <span class="map-info-value">{{ mapLog.actorName }}</span>
+    </div>
+    <div class="map-info-item">
+      <span class="map-info-label">Action</span>
+      <span [class]="actionPill(mapLog.action)">{{ mapLog.action }}</span>
+    </div>
+    <div class="map-info-item">
+      <span class="map-info-label">IP</span>
+      <span class="map-info-value map-info-value--mono">{{ mapLog.ipAddress ?? '—' }}</span>
+    </div>
+    <div class="map-info-item">
+      <span class="map-info-label">เวลา</span>
+      <span class="map-info-value">{{ mapLog.createdAt | date:'d MMM yyyy HH:mm:ss' }}</span>
+    </div>
+  </div>
+
+  <!-- Map iframe -->
+  <div class="map-modal__map">
+    <iframe [src]="mapUrl" width="100%" height="100%" frameborder="0" scrolling="no" marginheight="0" marginwidth="0"
+      loading="lazy">
+    </iframe>
+  </div>
+
+  <div class="map-modal__footer">
+    <a [href]="'https://www.openstreetmap.org/?mlat=' + mapGeo?.Latitude + '&mlon=' + mapGeo?.Longitude + '#map=12/' + mapGeo?.Latitude + '/' + mapGeo?.Longitude"
+      target="_blank" rel="noopener" class="btn-osm">
+      🔗 เปิดใน OpenStreetMap
+    </a>
+  </div>
+
+</div>
+}

@@ -1,0 +1,376 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">👥 User Management</h2>
+      <p class="page-sub">จัดการผู้ใช้งาน อนุมัติ และแก้ไขข้อมูล</p>
+    </div>
+    @if (totalUsers > 0) {
+    <div class="total-badge">{{ totalUsers }} users</div>
+    }
+  </div>
+
+  @if (error) {
+  <div class="alert alert--error">⚠ {{ error }}</div>
+  }
+
+  <!-- ══════════════════════════════════════
+       FILTER BAR
+       ══════════════════════════════════════ -->
+  <div class="filter-bar">
+    <!-- Search -->
+    <div class="filter-group filter-group--search">
+      <input class="filter-input" type="text" placeholder="🔍  ค้นหา username / email..." [(ngModel)]="filterSearch"
+        (keyup.enter)="search()" />
+    </div>
+
+    <!-- Status -->
+    <select class="filter-select" [(ngModel)]="filterStatus">
+      <option value="">All Status</option>
+      <option value="Guest">Guest</option>
+      <option value="Employee">Employee</option>
+      <option value="Disabled">Disabled</option>
+      <option value="Unverified">Unverified</option>
+    </select>
+
+    <!-- Department -->
+    <select class="filter-select" [(ngModel)]="filterDepartment">
+      <option value="">All Departments</option>
+      @for (d of departments; track d.id) {
+      <option [value]="d.code">{{ d.code }}</option>
+      }
+    </select>
+
+    <!-- Role -->
+    <select class="filter-select" [(ngModel)]="filterRole">
+      <option value="">All Roles</option>
+      @for (r of roles; track r.id) {
+      <option [value]="r.code">{{ r.code }}</option>
+      }
+    </select>
+
+    <!-- Date From -->
+    <input class="filter-input filter-input--date" type="date" [(ngModel)]="filterCreatedFrom" title="Created from" />
+
+    <!-- Date To -->
+    <input class="filter-input filter-input--date" type="date" [(ngModel)]="filterCreatedTo" title="Created to" />
+
+    <!-- Buttons -->
+    <button class="btn-filter-search" (click)="search()">Search</button>
+    <button class="btn-filter-reset" (click)="resetFilter()">Reset</button>
+  </div>
+
+  @if (loading) {
+  <div class="loading-bar">Loading...</div>
+  }
+
+  <!-- ══════════════════════════════════════
+       TABLE
+       ══════════════════════════════════════ -->
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Status</th>
+          <th>Department</th>
+          <th>Roles</th>
+          <th>Created</th>
+          <th class="th--login-loc">Last Login</th> <!-- ✅ ใหม่ -->
+          <th class="th--actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (!loading && users.length === 0) {
+        <tr>
+          <td colspan="8" class="td--empty">ไม่พบผู้ใช้ที่ตรงกับเงื่อนไข</td>
+        </tr>
+        }
+        @for (u of users; track u.id) {
+        <tr>
+          <td class="td--user">
+            <div class="user-cell">
+              <div class="user-avatar">{{ u.username[0].toUpperCase() }}</div>
+              <span class="user-name">{{ u.username }}</span>
+            </div>
+          </td>
+          <td class="td--email">{{ u.email }}</td>
+          <td>
+            <span class="status-pill" [attr.data-status]="u.status">{{ u.status }}</span>
+          </td>
+          <td class="td--dept">
+            @if (u.department) {
+            <span class="dept-tag">{{ u.department }}</span>
+            } @else {
+            <span class="td--none">—</span>
+            }
+          </td>
+          <td>
+            <div class="role-tags">
+              @for (r of u.roles; track r) {
+              <span class="role-tag">{{ r }}</span>
+              }
+            </div>
+          </td>
+          <td class="td--date">{{ u.createdAt | date:'d MMM yy' }}</td>
+
+          <!-- ✅ Last Login Location -->
+          <td class="td--login-loc">
+            @if (lastLoginLabel(u)) {
+            <div class="login-loc-cell">
+              <span class="login-loc-text">{{ lastLoginLabel(u) }}</span>
+              @if (u.lastLoginIp && u.lastLoginIp !== '::1' && u.lastLoginIp !== '127.0.0.1') {
+              <span class="login-loc-ip">{{ u.lastLoginIp }}</span>
+              }
+            </div>
+            } @else {
+            <span class="td--none">—</span>
+            }
+          </td>
+
+          <td class="td--actions">
+            <button class="btn-action btn-action--approve" (click)="openApprove(u)">Approve</button>
+            <button class="btn-action btn-action--edit" (click)="openEdit(u)">Edit</button>
+            <button class="btn-action btn-action--activity" (click)="openActivity(u)">Activity</button>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── Pagination ─────────────────────────────────────────── -->
+  @if (totalPages > 1) {
+  <div class="pagination">
+    <button class="page-btn" [disabled]="currentPage <= 1" (click)="goToPage(currentPage - 1)">‹</button>
+    @for (p of [].constructor(totalPages); track $index) {
+    <button class="page-btn" [class.page-btn--active]="currentPage === $index + 1" (click)="goToPage($index + 1)">
+      {{ $index + 1 }}
+    </button>
+    }
+    <button class="page-btn" [disabled]="currentPage >= totalPages" (click)="goToPage(currentPage + 1)">›</button>
+    <span class="page-info">{{ currentPage }} / {{ totalPages }} ({{ totalUsers }} users)</span>
+  </div>
+  }
+
+
+  <!-- ══════════════════════════════════════
+       EDIT PANEL
+       ══════════════════════════════════════ -->
+  @if (editUser) {
+  <div class="panel-overlay" (click)="editUser = null"></div>
+  <div class="panel">
+    <div class="panel__header">
+      <h3 class="panel__title">✏️ Edit: {{ editUser.username }}</h3>
+      <button class="panel__close" (click)="editUser = null">✕</button>
+    </div>
+    <div class="panel__body">
+      <div class="form-field">
+        <label>Status</label>
+        <select [(ngModel)]="editStatus" class="select">
+          <option value="Guest">Guest</option>
+          <option value="Employee">Employee</option>
+          <option value="Disabled">Disabled</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Department</label>
+        <select [(ngModel)]="editDepartmentCode" class="select">
+          <option value="">-- none --</option>
+          @for (d of departments; track d.id) {
+          <option [value]="d.code">{{ d.code }} - {{ d.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Roles</label>
+        <div class="checkbox-group">
+          @for (r of roles; track r.id) {
+          <label class="checkbox-label">
+            <input type="checkbox" [checked]="editRoleCodes.includes(r.code)"
+              (change)="toggleEditRole(r.code, $any($event.target).checked)">
+            {{ r.code }}
+          </label>
+          }
+        </div>
+      </div>
+      <label class="checkbox-label">
+        <input type="checkbox" [(ngModel)]="editIsActive">
+        Active
+      </label>
+    </div>
+    <div class="panel__footer">
+      <button class="btn-primary" (click)="saveEdit()">Save Changes</button>
+      <button class="btn-secondary" (click)="editUser = null">Cancel</button>
+    </div>
+  </div>
+  }
+
+
+  <!-- ══════════════════════════════════════
+       APPROVE PANEL
+       ══════════════════════════════════════ -->
+  @if (selectedUser) {
+  <div class="panel-overlay" (click)="selectedUser = null"></div>
+  <div class="panel">
+    <div class="panel__header">
+      <h3 class="panel__title">✅ Approve: {{ selectedUser.username }}</h3>
+      <button class="panel__close" (click)="selectedUser = null">✕</button>
+    </div>
+    <div class="panel__body">
+      <div class="form-field">
+        <label>Department</label>
+        <select [(ngModel)]="selectedDepartmentCode" class="select">
+          <option value="">-- choose --</option>
+          @for (d of departments; track d.code) {
+          <option [value]="d.code">{{ d.code }} - {{ d.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Roles</label>
+        <div class="checkbox-group">
+          @for (r of roles; track r.code) {
+          <label class="checkbox-label">
+            <input type="checkbox" [checked]="selectRoleCodes.includes(r.code)"
+              (change)="toggleRole(r.code, $any($event.target).checked)" />
+            {{ r.code }}
+          </label>
+          }
+        </div>
+      </div>
+    </div>
+    <div class="panel__footer">
+      <button class="btn-primary btn-primary--success" (click)="approve()">Confirm Approve</button>
+      <button class="btn-secondary" (click)="selectedUser = null">Cancel</button>
+    </div>
+  </div>
+  }
+
+
+  <!-- ══════════════════════════════════════
+       ACTIVITY PANEL
+       ══════════════════════════════════════ -->
+  @if (activityUser) {
+  <div class="panel-overlay" (click)="closeActivity()"></div>
+  <div class="panel panel--wide">
+    <div class="panel__header">
+      <div>
+        <h3 class="panel__title">📋 Activity: {{ activityUser.username }}</h3>
+        <p class="panel__sub">{{ activityTotal }} events</p>
+      </div>
+      <button class="panel__close" (click)="closeActivity()">✕</button>
+    </div>
+
+    <!-- Filter row -->
+    <div class="activity-filter">
+      <select class="filter-select filter-select--sm" [(ngModel)]="activityTypeFilter"
+        (ngModelChange)="onActivityTypeChange()">
+        <option value="">All Events</option>
+        <option value="actor">Actions performed</option>
+        <option value="target">Actions received</option>
+      </select>
+    </div>
+
+    <div class="panel__body">
+      @if (activityLoading) {
+      <div class="activity-loading">
+        <div class="activity-spinner"></div>
+        <span>Loading activity...</span>
+      </div>
+      }
+      @if (activityError) {
+      <p class="activity-error">⚠ {{ activityError }}</p>
+      }
+
+      @if (!activityLoading && activityItems.length === 0) {
+      <div class="activity-empty">
+        <div class="activity-empty-icon">📭</div>
+        <p>ไม่มี activity ในระยะนี้</p>
+      </div>
+      }
+
+      <!-- Timeline -->
+      @if (!activityLoading && activityItems.length > 0) {
+      <div class="timeline">
+        @for (item of activityItems; track item.id) {
+        <div class="timeline-item" [attr.data-perspective]="item.perspective">
+          <!-- dot -->
+          <div class="timeline-dot">{{ actionIcon(item.action) }}</div>
+
+          <!-- content -->
+          <div class="timeline-content">
+            <div class="timeline-header">
+              <span class="timeline-action">{{ actionLabel(item) }}</span>
+              <span class="timeline-time">{{ item.createdAt | date:'d MMM yy, HH:mm' }}</span>
+            </div>
+
+            @if (item.targetName && item.perspective === 'actor') {
+            <div class="timeline-meta">Target: <strong>{{ item.targetName }}</strong></div>
+            }
+            @if (item.perspective === 'target') {
+            <div class="timeline-meta">By: <strong>{{ item.actorName }}</strong></div>
+            }
+            @if (locationLabel(item)) {
+            <div class="timeline-location">
+              <span class="loc-text">{{ locationLabel(item) }}</span>
+              @if (hasMap(item)) {
+              <button class="btn-map-sm" (click)="openActMap(item)" title="ดูบนแผนที่">🗺</button>
+              }
+            </div>
+            }
+
+            @if (item.oldValue || item.newValue) {
+            <div class="timeline-change">
+              @if (item.oldValue) {
+              <span class="change-old">{{ item.oldValue }}</span>
+              <span class="change-arrow">→</span>
+              }
+              @if (item.newValue) {
+              <span class="change-new">{{ item.newValue }}</span>
+              }
+            </div>
+            }
+          </div>
+        </div>
+        }
+      </div>
+
+      <!-- Activity pagination -->
+      @if (activityTotalPages > 1) {
+      <div class="activity-pagination">
+        <button class="page-btn page-btn--sm" [disabled]="activityPage <= 1"
+          (click)="goActivityPage(activityPage - 1)">‹</button>
+        <span class="page-info">{{ activityPage }} / {{ activityTotalPages }}</span>
+        <button class="page-btn page-btn--sm" [disabled]="activityPage >= activityTotalPages"
+          (click)="goActivityPage(activityPage + 1)">›</button>
+      </div>
+      }
+      }
+    </div>
+  </div>
+  }
+
+</div>
+
+
+<!-- ── Activity Map Popup ── -->
+@if (actMapItem) {
+<div class="map-overlay" (click)="closeActMap()"></div>
+<div class="map-modal">
+  <div class="map-modal__header">
+    <div class="map-modal__title">🗺 {{ locationLabel(actMapItem) }}</div>
+    <button class="map-modal__close" (click)="closeActMap()">✕</button>
+  </div>
+  <div class="map-modal__meta">
+    <span>{{ actMapItem.action }}</span>
+    <span>·</span>
+    <span>{{ actMapItem.ipAddress }}</span>
+    <span>·</span>
+    <span>{{ actMapItem.createdAt | date:'d MMM yy HH:mm' }}</span>
+  </div>
+  <div class="map-modal__body">
+    <iframe [src]="actMapUrl" width="100%" height="100%" frameborder="0" loading="lazy"></iframe>
+  </div>
+</div>
+}
